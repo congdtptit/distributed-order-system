@@ -25,6 +25,8 @@ Vai trò từng thành phần và kho dữ liệu trong kiến trúc tổng quan
 
 *Bảng 2.1. Thành phần dịch vụ và kho dữ liệu trong kiến trúc hệ thống*
 
+Trên Hình 2.1, `POS Application` và `Web Application` tách riêng theo góc nhìn kênh nghiệp vụ độc lập (khi triển khai ở Phần III dùng chung một giao diện web đơn trang cho cả năm màn hình vận hành). Bên cạnh các luồng sự kiện qua Kafka trên sơ đồ, `Inventory Service` và `Kitchen Service` còn phục vụ màn hình quản lý Kho và Bếp qua REST API, các kênh bán hàng gọi `GET /menu/snapshot` tới `Inventory Service` để lấy ảnh chụp thực đơn khi khởi động hoặc khôi phục kết nối, còn màn hình Giám sát ở Phần III đọc trạng thái trực tiếp qua endpoint `/monitor` của năm dịch vụ nguồn và trung tâm.
+
 Quy hoạch các topic Kafka, số phân vùng, khóa phân vùng và thông điệp trao đổi liên dịch vụ được trình bày tại Bảng 2.2.
 
 | Topic Kafka (Partition / Key) | Bên gửi | Bên nhận | Nội dung thông điệp & ý nghĩa nghiệp vụ |
@@ -43,7 +45,7 @@ Quy hoạch các topic Kafka, số phân vùng, khóa phân vùng và thông đi
 
 ### 2.1. Sơ đồ Use Case tổng quát
 
-Phạm vi tương tác của năm nhóm tác nhân người dùng (Thu ngân tại quầy, Khách hàng Online, Nhân viên Kho, Nhân viên Bếp, Quản lý chuỗi) cùng nhóm tác nhân hệ thống nền tự động (`Inventory Service`, `Kitchen Service` thực thi xử lý sự kiện bất đồng bộ qua Kafka) được khái quát trên Hình 2.2. Hai nhóm tác nhân bán hàng sử dụng chung tập ca sử dụng tiếp nhận và theo dõi đơn trên hai kênh dịch vụ tách biệt, còn hai bộ phận trung tâm nắm quyền kiểm soát tồn kho dùng chung, chế biến hợp nhất và phân xử tranh chấp.
+Phạm vi tương tác của năm nhóm tác nhân người dùng (Thu ngân tại quầy, Khách hàng Online, Nhân viên Kho, Nhân viên Bếp, Quản lý chuỗi) cùng tác nhân hệ thống (`Hệ thống xử lý nền` kích hoạt tự động theo sự kiện và định kỳ cho Kho, Bếp và đồng bộ thực đơn về các kênh bán hàng) được khái quát trên Hình 2.2. Hai nhóm tác nhân bán hàng sử dụng chung tập ca sử dụng tiếp nhận và theo dõi đơn trên hai kênh dịch vụ tách biệt; Quản lý chuỗi ngoài xem báo cáo hợp nhất và tồn kho còn tham gia giám sát cảnh báo vận hành tại các kênh và Bếp; ca sử dụng đồng bộ thực đơn (`UC-06`) mở rộng có điều kiện (`«extend»`) cho `UC-04` và `UC-05` mỗi khi biến động tồn kho hoặc kiểm kho làm thay đổi khả năng phục vụ món.
 
 ![Hình 2.2. Sơ đồ Use Case tổng quát hệ thống đặt hàng tại quầy và online hợp nhất](images/hinh-2-2-use-case-tong-quat.png)
 
@@ -57,17 +59,17 @@ Từ mô hình Use Case trên Hình 2.2, nghiệp vụ toàn hệ thống đư�
 | 1 | | UC-01: Xem thực đơn và đặt món | GD-01: Xem thực đơn kèm trạng thái còn/hết món | Thu ngân tại quầy, Khách hàng Online |
 | 2 | | | GD-02: Tạo đơn đặt món mới và đưa vào hàng chờ gửi | Thu ngân tại quầy, Khách hàng Online |
 | 3 | | UC-02: Hủy đơn đặt món | GD-03: Gửi yêu cầu hủy đơn đặt món | Thu ngân tại quầy, Khách hàng Online |
-| 4 | | UC-03: Theo dõi đơn và giám sát kênh | GD-04: Theo dõi danh sách đơn, tiến độ gửi và cảnh báo kênh | Thu ngân tại quầy, Khách hàng Online |
+| 4 | | UC-03: Theo dõi đơn và giám sát kênh | GD-04: Theo dõi danh sách đơn, tiến độ gửi và cảnh báo kênh | Thu ngân tại quầy, Khách hàng Online, Quản lý chuỗi |
 | | **2. Quản lý kho và giữ nguyên liệu trung tâm (Inventory)** | | | |
-| 5 | | UC-04: Xử lý nguyên liệu cho đơn đa nguồn | GD-05: Tiếp nhận đơn mới, kiểm tra và giữ nguyên liệu | Inventory Service (tự động) |
-| 6 | | | GD-06: Hoàn trả nguyên liệu, ghi hao hụt và chốt đã dùng | Inventory Service (tự động) |
+| 5 | | UC-04: Xử lý nguyên liệu cho đơn đa nguồn | GD-05: Tiếp nhận đơn mới, kiểm tra và giữ nguyên liệu | Hệ thống xử lý nền (Inventory Service) |
+| 6 | | | GD-06: Hoàn trả nguyên liệu, ghi hao hụt và chốt đã dùng | Hệ thống xử lý nền (Inventory Service) |
 | 7 | | UC-05: Quản lý tồn kho | GD-07: Tra cứu tồn kho, cảnh báo kiểm kho và độ trễ đọc tin | Nhân viên Kho, Quản lý chuỗi |
 | 8 | | | GD-08: Nhập bổ sung tồn kho nguyên liệu | Nhân viên Kho |
 | 9 | | | GD-09: Xác nhận kiểm kho xong và đối chiếu tồn thực tế | Nhân viên Kho |
-| 10 | | UC-06: Đồng bộ trạng thái thực đơn | GD-10: Tính lại, công bố trạng thái món và cấp ảnh chụp thực đơn | Inventory Service, Kênh bán hàng |
+| 10 | | UC-06: Đồng bộ trạng thái thực đơn | GD-10: Tính lại, công bố trạng thái món và cấp ảnh chụp thực đơn | Hệ thống xử lý nền (Kho & Kênh bán hàng) |
 | | **3. Điều phối chế biến tại Bếp trung tâm (Kitchen)** | | | |
-| 11 | | UC-07: Tiếp nhận đơn và phân xử hủy | GD-11: Hợp nhất đơn từ Kho, lập phiếu bếp và phân xử yêu cầu hủy | Kitchen Service (tự động) |
-| 12 | | UC-08: Xử lý phiếu chế biến | GD-12: Theo dõi danh sách phiếu chế biến và cảnh báo bếp | Nhân viên Bếp |
+| 11 | | UC-07: Tiếp nhận đơn và phân xử hủy | GD-11: Hợp nhất đơn từ Kho, lập phiếu bếp và phân xử yêu cầu hủy | Hệ thống xử lý nền (Kitchen Service) |
+| 12 | | UC-08: Xử lý phiếu chế biến | GD-12: Theo dõi danh sách phiếu chế biến và cảnh báo bếp | Nhân viên Bếp, Quản lý chuỗi |
 | 13 | | | GD-13: Bắt đầu chế biến phiếu bếp | Nhân viên Bếp |
 | 14 | | | GD-14: Từ chối phiếu chế biến và báo nguyên liệu hỏng | Nhân viên Bếp |
 | 15 | | | GD-15: Xác nhận hoàn tất chế biến món | Nhân viên Bếp |
@@ -84,7 +86,7 @@ Hai nhóm điểm bán tại quầy (POS01, POS02) và kênh đặt hàng trực
 
 #### 3.1.1. Xem thực đơn và đặt món
 
-##### GD-01. Xem thực đơn kèm trạng thái món
+##### GD-01. Xem thực đơn kèm trạng thái còn/hết món
 
 - **Tên Use Case:** Xem thực đơn kèm trạng thái còn/hết món
 - **Mô tả Use Case:** Chức năng cho phép Thu ngân tại quầy hoặc Khách hàng Online xem danh sách món ăn và tình trạng sẵn sàng phục vụ tại thời điểm đặt món, kể cả khi kết nối tới cụm trung tâm tạm thời gián đoạn.
@@ -145,8 +147,8 @@ Hai nhóm điểm bán tại quầy (POS01, POS02) và kênh đặt hàng trực
 ##### GD-04. Theo dõi danh sách đơn, tiến độ gửi và cảnh báo kênh
 
 - **Tên Use Case:** Theo dõi danh sách đơn, tiến độ gửi và cảnh báo kênh
-- **Mô tả Use Case:** Chức năng cho phép Thu ngân hoặc Khách hàng Online quan sát danh sách đơn theo trạng thái gửi mới nhất, đồng thời dịch vụ kênh tiếp nhận phản hồi từ Kho và Bếp mà không làm lùi trạng thái khi thông điệp đến lệch thứ tự.
-- **Tác nhân chính:** Thu ngân tại quầy, Khách hàng Online
+- **Mô tả Use Case:** Chức năng cho phép Thu ngân hoặc Khách hàng Online quan sát danh sách đơn theo trạng thái gửi mới nhất, Quản lý chuỗi giám sát sức khỏe kết nối và cảnh báo kênh, đồng thời dịch vụ kênh tiếp nhận phản hồi từ Kho và Bếp mà không làm lùi trạng thái khi thông điệp đến lệch thứ tự.
+- **Tác nhân chính:** Thu ngân tại quầy, Khách hàng Online, Quản lý chuỗi
 - **Tác nhân phụ:** Inventory Service, Kitchen Service (phát sự kiện cập nhật trạng thái về đúng kênh gốc)
 - **Điều kiện bắt đầu (Pre-Condition):** Dịch vụ kênh đang hoạt động và lắng nghe luồng phản hồi trạng thái dành riêng cho kênh đó.
 - **Điều kiện kết thúc (Post-Condition):** Màn hình hiển thị danh sách đơn kèm trạng thái gửi và cảnh báo kênh; các thông điệp hợp lệ được ghi nhận chống trùng và cập nhật trạng thái đơn theo quy tắc tăng dần.
@@ -306,8 +308,8 @@ Dịch vụ Bếp trung tâm hợp nhất toàn bộ đơn hàng đã giữ nguy
 ##### GD-12. Theo dõi danh sách phiếu chế biến và cảnh báo bếp
 
 - **Tên Use Case:** Theo dõi danh sách phiếu chế biến và cảnh báo bếp
-- **Mô tả Use Case:** Chức năng cho phép Nhân viên Bếp quan sát hai cột hàng đợi Chờ nấu và Đang nấu hợp nhất từ mọi nguồn bán hàng, kèm cảnh báo các phiếu có nguyên liệu đang cần kiểm kho và cảnh báo vận hành tại Bếp.
-- **Tác nhân chính:** Nhân viên Bếp
+- **Mô tả Use Case:** Chức năng cho phép Nhân viên Bếp quan sát hai cột hàng đợi Chờ nấu và Đang nấu hợp nhất từ mọi nguồn bán hàng, kèm cảnh báo các phiếu có nguyên liệu đang cần kiểm kho, đồng thời hỗ trợ Nhân viên Bếp và Quản lý chuỗi theo dõi cảnh báo vận hành tại Bếp.
+- **Tác nhân chính:** Nhân viên Bếp, Quản lý chuỗi
 - **Tác nhân phụ:** Inventory Service (cập nhật cờ kiểm kho theo phiên bản), Apache Kafka
 - **Điều kiện bắt đầu (Pre-Condition):** Dịch vụ Bếp trung tâm đang hoạt động.
 - **Điều kiện kết thúc (Post-Condition):** Màn hình Bếp hiển thị danh sách phiếu theo thứ tự thời gian kèm cờ cảnh báo tương ứng, không làm thay đổi dữ liệu đơn hàng.
@@ -412,7 +414,7 @@ Dịch vụ Bếp trung tâm hợp nhất toàn bộ đơn hàng đã giữ nguy
 
 ### 4.2. Thiết kế chi tiết cơ sở dữ liệu
 
-Kiến trúc lưu trữ không sử dụng khóa ngoại vật lý liên cơ sở dữ liệu mà liên thông nghiệp vụ thông qua định danh duy nhất toàn cục `order_id` (`UUID`) do kênh phát sinh tạo ra. Các thay đổi trạng thái giữa nhóm nguồn phát sinh đơn, Kho và Bếp truyền qua cụm truyền tin bằng cặp bảng hàng chờ gửi `outbox_events` và chống trùng `processed_events`, còn luồng dữ liệu báo cáo hợp nhất đi qua nhân bản bất đồng bộ từ ba cơ sở dữ liệu nguồn về Central Order Replica. Toàn bộ liên kết thực thể liên dịch vụ được minh họa trên Hình 2.19.
+Kiến trúc lưu trữ không sử dụng khóa ngoại vật lý liên cơ sở dữ liệu mà liên thông nghiệp vụ thông qua định danh duy nhất toàn cục `order_id` (`UUID`) do kênh phát sinh tạo ra. Các thay đổi trạng thái (tạo đơn, yêu cầu hủy, kết quả giữ kho, lệnh tiêu thụ hoặc hoàn kho và phản hồi trạng thái) giữa nhóm nguồn phát sinh đơn, Kho và Bếp truyền qua cụm truyền tin bằng cặp bảng hàng chờ gửi `outbox_events` và chống trùng `processed_events`, còn luồng dữ liệu báo cáo hợp nhất đi qua nhân bản bất đồng bộ từ ba cơ sở dữ liệu nguồn về Central Order Replica. Các thực thể nghiệp vụ cốt lõi và luồng liên kết chính liên dịch vụ được minh họa trên Hình 2.19 (các bảng hạ tầng `outbox_events`, `processed_events`, `alerts` được trình bày chi tiết trong từng lược đồ ở mục 4.2.2).
 
 ![Hình 2.19. Sơ đồ cơ sở dữ liệu tổng quát và luồng đồng bộ liên dịch vụ](images/hinh-2-19-csdl-tong-quat.png)
 

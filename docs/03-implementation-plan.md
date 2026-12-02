@@ -1,8 +1,14 @@
 # Implementation plan – architecture, testing and how to use Claude Code
 
-Revision 25 · 22 Nov 2026
+Revision 26 · 28 Nov 2026
 
 This document says how to implement business specification v1.5 and the detailed design (revision 4): what to build with, how to test, in what order to work, and how to use Claude Code. The project is in the implementation phase; section 7 records what has been built so far. Where this document disagrees with the specification or the detailed design, those two documents are right.
+
+## Changes in revision 26
+
+| Section | Change | Reason |
+|---|---|---|
+| 2 | Vite dev server port changed from `5173` to `5174` (`frontend.yml` and `frontend/vite.config.ts`) | Avoid host port `5173` conflict with other local Vite dev servers |
 
 ## Changes in revision 25
 
@@ -239,7 +245,7 @@ Nothing is installed on the host machine beyond Docker. The containers, by file:
 | `databases.yml` | `inventory-db`, `kitchen-db`, `pos01-db`, `pos02-db`, `online-db`, `central-db`, `test-db` | Branch DBs run with logical WAL; `test-db` keeps its data in memory and serves only the tests |
 | `services.yml` | `inventory-1`, `inventory-2`, `kitchen`, `pos01`, `pos02`, `online`, `query` | One image, told apart by `SERVICE` and `BRANCH_ID`. Each applies its migrations on start (a lock keeps the two Inventory instances from racing), then serves its API with reload on source changes. Host ports 8101, 8102, 8201, 8301–8303, 8401 |
 | `services.yml` | `replication-init` | Creates the publication of each running branch DB and its subscription at the central DB (section 5 of the design), then exits; it runs again when the `full` profile starts |
-| `frontend.yml` | `frontend` | Vite dev server on port 5173, heap capped at 512 MB; forwards `/api/<service>` to the services. `inventory` resolves to every running instance |
+| `frontend.yml` | `frontend` | Vite dev server on port 5174, heap capped at 512 MB; forwards `/api/<service>` to the services. `inventory` resolves to every running instance |
 | `tools.yml` | `kafka-ui` (8080), `adminer` (8081) | Topics, messages and consumer lag; the content of every database |
 | `tools.yml` | `tools` | Tests, lint and type checks: `docker compose exec tools pytest`. It also builds the backend image, and mounts the Docker socket so that tier 3 tests can stop, kill and start containers of the project (the `chaos` fixture of `backend/conftest.py`) |
 

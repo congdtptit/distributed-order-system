@@ -5,7 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Clock, Info } from "lucide-react";
 import type { BranchSummary } from "../../api/reports";
 import { reportsApi } from "../../api/reports";
-import { clock, duration, ServiceBanner, TABULAR } from "../../components/common";
+import {
+  clock,
+  duration,
+  isQueryDown,
+  isQueryInitialLoading,
+  ServiceBanner,
+  TABULAR,
+} from "../../components/common";
 import { RatioBar, StackedBar } from "../../components/DataBar";
 import { ORDER_STATUS, reasonLabel } from "../../labels";
 import {
@@ -54,9 +61,9 @@ export function ReportsScreen() {
         )}
       </div>
 
-      {report.isError && <ServiceBanner service="Báo cáo" lastAnswer={report.dataUpdatedAt} />}
+      {isQueryDown(report) && <ServiceBanner service="Báo cáo" lastAnswer={report.dataUpdatedAt} />}
 
-      {report.isPending && !report.isError ? (
+      {isQueryInitialLoading(report) ? (
         <div className="flex justify-center py-12">
           <Spinner size="md" label="Đang tải" />
         </div>

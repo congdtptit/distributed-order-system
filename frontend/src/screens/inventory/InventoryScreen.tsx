@@ -6,7 +6,14 @@ import { AlertCircle, AlertTriangle, CheckSquare, Package, PackagePlus } from "l
 import { useEffect, useRef, useState } from "react";
 import type { InventoryAlert, StockItem } from "../../api/inventory";
 import { amount, inventoryApi } from "../../api/inventory";
-import { clock, ServiceBanner, StatusBadge, TABULAR } from "../../components/common";
+import {
+  clock,
+  isQueryDown,
+  isQueryInitialLoading,
+  ServiceBanner,
+  StatusBadge,
+  TABULAR,
+} from "../../components/common";
 import { StackedBar } from "../../components/DataBar";
 import { ALERT_KIND, STOCK_CHECK } from "../../labels";
 import {
@@ -56,7 +63,7 @@ export function InventoryScreen() {
         )}
       </div>
 
-      {(stock.isError || alerts.isError) && (
+      {(isQueryDown(stock) || isQueryDown(alerts)) && (
         <ServiceBanner
           service="Kho"
           lastAnswer={Math.max(stock.dataUpdatedAt, alerts.dataUpdatedAt)}
@@ -77,7 +84,7 @@ export function InventoryScreen() {
       <InventoryAlerts alerts={alerts.data ?? []} />
 
       <Panel title="Tồn kho toàn chuỗi" count={items.length} flush>
-        {stock.isPending && !stock.isError ? (
+        {isQueryInitialLoading(stock) ? (
           <div className="flex justify-center py-10">
             <Spinner size="md" label="Đang tải tồn kho" />
           </div>

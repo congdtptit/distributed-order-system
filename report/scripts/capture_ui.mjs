@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IMAGES_DIR = path.resolve(__dirname, "../images");
-const BASE_URL = process.env.UI_URL || "http://localhost:5173";
+const BASE_URL = process.env.UI_URL || "http://localhost:5174";
 
 const CHROME_CANDIDATES = [
   "C:\\Users\\thanh\\AppData\\Local\\ms-playwright\\chromium-1228\\chrome-win64\\chrome.exe",

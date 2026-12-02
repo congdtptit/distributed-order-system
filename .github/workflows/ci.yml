@@ -93,7 +93,7 @@ jobs:
             curl -fsS --retry 10 --retry-all-errors --retry-delay 3 "http://localhost:$port/health"
             echo
           done
-          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 -o /dev/null http://localhost:5173/
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 -o /dev/null http://localhost:5174/
       - name: Every branch replicates to the Central Order Replica
         run: |
           for i in $(seq 1 30); do

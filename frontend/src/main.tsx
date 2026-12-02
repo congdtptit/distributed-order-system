@@ -15,9 +15,10 @@ import { App } from "./App";
 import { ToastViewport, TooltipProvider } from "./ui";
 
 // Statuses arrive through Kafka, so screens poll; only while visible.
+// Queries already poll every 2 s, so retrying a failed poll only delays offline detection.
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { refetchInterval: 2000, refetchIntervalInBackground: false, retry: 1 },
+    queries: { refetchInterval: 2000, refetchIntervalInBackground: false, retry: false },
   },
 });
 

@@ -9,7 +9,13 @@ import { BRANCHES, branchApi } from "../../api/branch";
 import { inventoryApi } from "../../api/inventory";
 import type { ConsumerMonitor } from "../../api/kitchen";
 import { kitchenApi } from "../../api/kitchen";
-import { clock, duration, TABULAR } from "../../components/common";
+import {
+  clock,
+  duration,
+  isQueryDown,
+  isQueryInitialLoading,
+  TABULAR,
+} from "../../components/common";
 import { ALERT_KIND } from "../../labels";
 import {
   Alert,
@@ -68,7 +74,7 @@ export function MonitorScreen() {
     { service: "Bếp", query: kitchen },
   ];
   const services = [...branches.map((b) => b.query), inventory, kitchen];
-  const answeringCount = services.filter((q) => !q.isError).length;
+  const answeringCount = services.filter((q) => !isQueryDown(q)).length;
   const offline = branches.filter((b) => b.query.data?.connection.connected === false).length;
   const waiting = branches.reduce((sum, b) => sum + (b.query.data?.waiting_to_send ?? 0), 0);
 
@@ -128,7 +134,8 @@ function ServiceRow<T extends BranchMonitor | ConsumerMonitor>({
   query: UseQueryResult<T>;
   children: (data: T) => ReactNode;
 }) {
-  const answering = !query.isError;
+  const initialLoading = isQueryInitialLoading(query);
+  const answering = !isQueryDown(query);
   const data = query.data;
   const connected = data
     ? "connection" in data
@@ -151,7 +158,7 @@ function ServiceRow<T extends BranchMonitor | ConsumerMonitor>({
         </span>
       </TableCell>
       <TableCell>
-        {query.isPending && answering ? (
+        {initialLoading ? (
           <Spinner size="xs" label="Đang tải" />
         ) : (
           <Badge

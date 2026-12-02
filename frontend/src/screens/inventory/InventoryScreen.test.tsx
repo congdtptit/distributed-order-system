@@ -1,7 +1,7 @@
 // The Inventory screen: one test per row of the state table (.claude/skills/screen/SKILL.md,
 // step 1). The Inventory service is stubbed by MSW with the generated API types.
 
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, HttpResponse, http } from "msw";
 import type { InventoryAlert, StockItem } from "../../api/inventory";
@@ -68,6 +68,42 @@ describe("inventory screen: loading and service state", () => {
     await client.refetchQueries({ queryKey: ["inventory", "stock"] });
     expect(await screen.findByText("Không kết nối được tới Kho")).toBeInTheDocument();
     expect(screen.getByText("Bánh phở")).toBeInTheDocument();
+  });
+
+  it("keeps the error banner instead of reverting to loading when initial load fails", async () => {
+    server.use(http.get("*/api/inventory/stock", () => HttpResponse.error()));
+    const { client } = renderRoute("/inventory");
+    expect(await screen.findByText("Không kết nối được tới Kho")).toBeInTheDocument();
+
+    let started!: () => void;
+    const onStarted = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("*/api/inventory/stock", async () => {
+        started();
+        await gate;
+        return HttpResponse.json([item()]);
+      }),
+    );
+
+    let pendingRefetch!: Promise<void>;
+    await act(async () => {
+      pendingRefetch = client.refetchQueries({ queryKey: ["inventory", "stock"] });
+      await onStarted;
+    });
+    expect(screen.getByText("Không kết nối được tới Kho")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Đang tải tồn kho")).not.toBeInTheDocument();
+
+    await act(async () => {
+      release();
+      await pendingRefetch;
+    });
+    expect(await screen.findByText("Bánh phở")).toBeInTheDocument();
   });
 });
 
@@ -165,6 +201,8 @@ describe("inventory screen: stock", () => {
     renderRoute("/inventory");
     await userEvent.click((await rowOf("Thịt bò")).getByRole("button", { name: "Kiểm kho xong" }));
     const dialog = await screen.findByRole("dialog", { name: /Kiểm kho xong: Thịt bò/ });
+    expect(within(dialog).getByText("5,35 kg")).toBeInTheDocument();
+    expect(within(dialog).getByText("1,5 kg", { selector: "p" })).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Tồn đếm được (kg)" }), "6");
     await userEvent.click(within(dialog).getByRole("button", { name: "Gỡ cờ kiểm kho" }));
     expect(await screen.findByText("Đã gỡ cờ kiểm kho của Thịt bò")).toBeInTheDocument();

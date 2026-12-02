@@ -46,7 +46,7 @@ Everything runs in Docker; nothing is installed on the host. Source is mounted i
 
 | URL | What |
 |---|---|
-| `http://localhost:5173` | The screens |
+| `http://localhost:5174` | The screens |
 | `http://localhost:8080` / `:8081` | Profile `full`: Kafka UI (topics, messages, consumer lag) / Adminer (log in to `inventory-db`, `pos01-db`…, user and password `app`) |
 | `http://localhost:8101`, `8102`, `8201`, `8301`–`8303`, `8401` | inventory-1, inventory-2, kitchen, pos01, pos02, online, query (8102, 8302, 8303 with profile `full`); each has `/health` and `/docs` |
 

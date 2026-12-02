@@ -8,7 +8,12 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import type { BranchId, Monitor, Order } from "../../api/branch";
 import { BRANCHES, branchApi, isBranch } from "../../api/branch";
-import { ServiceBanner, TABULAR } from "../../components/common";
+import {
+  isQueryDown,
+  isQueryInitialLoading,
+  ServiceBanner,
+  TABULAR,
+} from "../../components/common";
 import { ORDER_STATUS } from "../../labels";
 import { Badge, Button, Panel, SegmentedRadio, Spinner } from "../../ui";
 import { BranchAlerts } from "./BranchAlerts";
@@ -46,7 +51,7 @@ function BranchPanel({ branch }: { branch: BranchId }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Chi nhánh {branch}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Connection monitor={monitor.data} answering={!monitor.isError} />
+          <Connection monitor={monitor.data} answering={!isQueryDown(monitor)} />
           <SegmentedRadio
             aria-label="Chọn chi nhánh"
             options={BRANCHES.map((b) => ({ value: b, label: b }))}
@@ -56,7 +61,7 @@ function BranchPanel({ branch }: { branch: BranchId }) {
         </div>
       </div>
 
-      {(orders.isError || monitor.isError) && (
+      {(isQueryDown(orders) || isQueryDown(monitor)) && (
         <ServiceBanner
           service={`chi nhánh ${branch}`}
           lastAnswer={Math.max(orders.dataUpdatedAt, monitor.dataUpdatedAt)}
@@ -68,7 +73,7 @@ function BranchPanel({ branch }: { branch: BranchId }) {
       <OrderForm branch={branch} offline={monitor.data?.connection.connected === false} />
 
       <Panel title="Đơn của chi nhánh" level={2} count={orders.data?.length} flush>
-        {orders.isPending && !orders.isError ? (
+        {isQueryInitialLoading(orders) ? (
           <div className="flex justify-center py-10">
             <Spinner size="md" label="Đang tải đơn" />
           </div>

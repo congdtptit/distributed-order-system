@@ -186,11 +186,14 @@ try {
   }
 
   function Upsert-Style([string]$styleId, [string]$styleXmlStr) {
-    $existing = $stylesXml.SelectSingleNode("//w:style[@w:styleId='$styleId']", $mgrS)
+    $allMatching = @($stylesXml.SelectNodes("//w:style[@w:styleId='$styleId']", $mgrS))
     $nodes = @(Parse-Fragment $stylesXml $styleXmlStr)
     $newNode = $nodes[0]
-    if ($existing) {
-      $existing.ParentNode.ReplaceChild($newNode, $existing) | Out-Null
+    if ($allMatching.Count -gt 0) {
+      $allMatching[0].ParentNode.ReplaceChild($newNode, $allMatching[0]) | Out-Null
+      for ($i = 1; $i -lt $allMatching.Count; $i++) {
+        $allMatching[$i].ParentNode.RemoveChild($allMatching[$i]) | Out-Null
+      }
     } else {
       $stylesXml.DocumentElement.AppendChild($newNode) | Out-Null
     }
@@ -224,11 +227,13 @@ try {
   foreach ($hcCol in @($stylesXml.SelectNodes("//w:style[starts-with(@w:styleId,'Heading')]//w:color", $mgrS))) {
     $null = $hcCol.SetAttribute('val', $wNs, '000000')
   }
+  foreach ($staleId in @('TableCaption0', 'TableCaption1')) {
+    foreach ($sn in @($stylesXml.SelectNodes("//w:style[@w:styleId='$staleId']", $mgrS))) {
+      $sn.ParentNode.RemoveChild($sn) | Out-Null
+    }
+  }
   Upsert-Style 'TableCaption' @"
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="TableCaption"><w:name w:val="Table Caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:before="45" w:after="160"/><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:iCs/><w:color w:val="000000"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>
-"@
-  Upsert-Style 'TableCaption0' @"
-<w:style w:type="paragraph" w:customStyle="1" w:styleId="TableCaption0"><w:name w:val="TableCaption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:before="45" w:after="160"/><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:iCs/><w:color w:val="000000"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>
 "@
   Upsert-Style 'ImageCaption' @"
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="ImageCaption"><w:name w:val="Image Caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:before="40" w:after="160"/><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:iCs/><w:color w:val="000000"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>
@@ -510,9 +515,9 @@ try {
       $widths = @(1250, 1380, 1150, 1060, 1080, 1060, 1000, 1091)
       $cellSz = '19'; $cellPadH = '60'
       for ($ci = 0; $ci -lt 8; $ci++) { $isCenterCol[$ci] = $true }
-    } elseif ($nCols -eq 6 -and $hdr0 -eq 'Giải pháp') {
-      # Bảng 1.1 Market solutions comparison: keep Lightspeed / MISA CukCuk unbroken on 1 line
-      $widths = @(1280, 1120, 1680, 1780, 1600, 1611)
+    } elseif ($nCols -eq 5 -and $hdr0 -eq 'Giải pháp') {
+      # Bảng 1.2 Market solutions comparison: keep MISA CukCuk / Lightspeed unbroken & center Nguồn
+      $widths = @(1240, 800, 2020, 2500, 2511)
       $cellSz = '19'; $cellPadH = '65'
       $isCenterCol[1] = $true
     } elseif ($nCols -eq 4 -and $hdr0 -eq 'STT' -and $hdr2 -eq 'Tên bảng') {

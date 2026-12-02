@@ -125,3 +125,19 @@ export function duration(seconds: number): string {
 }
 
 export const TABULAR = { fontVariantNumeric: "tabular-nums" } as const;
+
+interface QueryStatusFields {
+  isError: boolean;
+  isPending: boolean;
+  errorUpdateCount: number;
+}
+
+/** True once a query failed and has not recovered with data yet, including during refetches. */
+export function isQueryDown(query: QueryStatusFields): boolean {
+  return query.isError || (query.isPending && query.errorUpdateCount > 0);
+}
+
+/** True only on the initial fetch before any data or error has arrived. */
+export function isQueryInitialLoading(query: QueryStatusFields): boolean {
+  return query.isPending && query.errorUpdateCount === 0;
+}

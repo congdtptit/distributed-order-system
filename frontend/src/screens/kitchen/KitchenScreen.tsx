@@ -7,7 +7,13 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, detailMessage } from "../../api/http";
 import type { Alert as KitchenAlert, Ticket } from "../../api/kitchen";
 import { kitchenApi } from "../../api/kitchen";
-import { clock, ServiceBanner, TABULAR } from "../../components/common";
+import {
+  clock,
+  isQueryDown,
+  isQueryInitialLoading,
+  ServiceBanner,
+  TABULAR,
+} from "../../components/common";
 import { ALERT_KIND, KITCHEN_STATUS } from "../../labels";
 import { Alert, Button, cn, EmptyState, Spinner, toast } from "../../ui";
 import { RejectModal } from "./RejectModal";
@@ -97,7 +103,7 @@ export function KitchenScreen() {
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Bếp</h1>
       </div>
 
-      {(tickets.isError || alerts.isError) && (
+      {(isQueryDown(tickets) || isQueryDown(alerts)) && (
         <ServiceBanner
           service="Bếp"
           lastAnswer={Math.max(tickets.dataUpdatedAt, alerts.dataUpdatedAt)}
@@ -106,7 +112,7 @@ export function KitchenScreen() {
 
       <KitchenAlerts alerts={alerts.data ?? []} />
 
-      {tickets.isPending && !tickets.isError ? (
+      {isQueryInitialLoading(tickets) ? (
         <div className="flex justify-center py-12">
           <Spinner size="md" label="Đang tải phiếu" />
         </div>

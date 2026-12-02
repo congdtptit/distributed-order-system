@@ -30,12 +30,12 @@ Kênh đặt món trực tuyến và màn hình vận hành không phát triển
 
 | Nhóm nền tảng | Công nghệ / Thư viện | Phiên bản | Vai trò trong hệ thống |
 |---|---|---|---|
-| Kiến trúc & Container | Docker Compose, uv | uv 0.13.6 | Đóng gói dịch vụ độc lập, cô lập 9 vùng mạng dữ liệu, chạy kiểm thử và mô phỏng lỗi mạng. |
+| Kiến trúc & Container | Docker Compose, uv | v5.5.1 / 0.13.6 | Đóng gói dịch vụ độc lập, cô lập 9 vùng mạng dữ liệu, chạy kiểm thử và mô phỏng lỗi mạng. |
 | Back-end & API | Python, FastAPI, Uvicorn | 3.12.13 / 0.162.0 / 0.54.0 | Xây dựng REST API bất đồng bộ cho các dịch vụ nguồn, Kho, Bếp và Tổng hợp báo cáo. |
 | Truyền tin & DB Client | Apache Kafka, confluent-kafka, psycopg | 4.3.2 / 2.16.1 / 3.3.8 | Truyền sự kiện KRaft 3 broker, chuyển phát hàng chờ gửi, chống trùng và khóa dòng PostgreSQL. |
 | Hệ quản trị CSDL | PostgreSQL | 16.14 | Lưu trữ tách biệt theo dịch vụ; nhân bản logic từ ba nhánh nguồn về trung tâm. |
 | Web Application | React, TypeScript, Vite, React Router | 19.3.1 / 5.9.3 / 8.3.6 / 8.5.1 | Giao diện đơn trang 5 màn hình vận hành và đặt món, định tuyến và proxy dịch vụ. |
-| Dữ liệu & UI Frontend | TanStack Query, Tailwind CSS, Radix UI, Lucide React | 5.107.1 / 4.3.5 / 1.77.0 | Làm mới dữ liệu 2 giây gần thời gian thực, thành phần hộp thoại chuẩn A11y và biểu diễn số liệu. |
+| Dữ liệu & UI Frontend | TanStack Query, Tailwind CSS, Radix UI, Lucide React | 5.107.1 / 4.3.5 / 1.3.1–2.4.1 / 1.77.0 | Làm mới dữ liệu 2 giây gần thời gian thực, thành phần hộp thoại chuẩn A11y và biểu diễn số liệu. |
 | Sinh hợp đồng & Kiểm thử | openapi-typescript, Vitest, MSW | 7.13.0 / 5.1.0 / 3.0.4 | Đồng bộ kiểu TypeScript từ OpenAPI của backend và kiểm thử giao diện độc lập. |
 
 *Bảng 3.1. Tổng hợp công nghệ, thư viện và công cụ triển khai hệ thống*

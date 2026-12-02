@@ -4,7 +4,7 @@
 #   screenshot.sh <route> <width>x<height> <output.png> [base url]
 # Example:
 #   screenshot.sh /kitchen 1024x768 /tmp/kitchen-tablet.png
-# The base url defaults to the Vite dev server, http://localhost:5173.
+# The base url defaults to the Vite dev server, http://localhost:5174.
 # Headless Chrome never lays a page out narrower than 500px: a width below that is rendered
 # at 500px and cropped, so check phone layouts at 500 wide.
 set -euo pipefail
@@ -16,7 +16,7 @@ fi
 route=$1
 size=$2
 out=$3
-base=${4:-http://localhost:5173}
+base=${4:-http://localhost:5174}
 
 case "$size" in
   [0-9]*x[0-9]*) width=${size%x*}; height=${size#*x} ;;

@@ -188,30 +188,62 @@ export function ClearCheckModal({
     >
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-ink-secondary">
-          Gỡ cờ thì Kho lại giữ được nguyên liệu này cho đơn mới, và cảnh báo trên phiếu bếp biến
-          mất. Nếu nhập tồn đếm được (gồm cả lượng đang giữ), Kho đặt lại lượng còn có thể giữ; để
-          trống thì giữ nguyên.
+          Xác nhận đã kiểm tra xong để mở bán lại nguyên liệu này và tắt cảnh báo trên phiếu bếp.
         </p>
+
+        {item && (
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-xs">
+            <div>
+              <p className="text-ink-muted">Có thể giữ (hiện tại)</p>
+              <p className="mt-0.5 font-mono text-sm font-semibold text-ink">
+                {amount(item.available)} {item.unit}
+              </p>
+            </div>
+            <div>
+              <p className="text-ink-muted">Đang giữ (chờ nấu)</p>
+              <p className="mt-0.5 font-mono text-sm font-semibold text-blue-800">
+                {amount(item.reserved)} {item.unit}
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-1.5">
           <label htmlFor={inputId} className="block text-sm font-medium text-ink">
             {`Tồn đếm được (${item?.unit ?? ""})`}
           </label>
-          <p className="text-xs text-ink-muted">Không bắt buộc</p>
+          <p className="text-xs text-ink-muted">
+            Không bắt buộc — bỏ trống nếu không cần chỉnh lại số tồn trên hệ thống.
+          </p>
           <input
             id={inputId}
             type="text"
             inputMode="decimal"
             autoFocus
+            placeholder="Bỏ trống để giữ nguyên số hiện tại"
             value={text}
             onChange={(event) => {
               setText(event.currentTarget.value);
               setError(null);
             }}
             className={cn(
-              "h-10 w-full rounded-lg border bg-surface px-3 font-mono text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/30",
+              "h-10 w-full rounded-lg border bg-surface px-3 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent/30",
               error ? "border-rose-500" : "border-line-strong",
             )}
           />
+          {item && (
+            <p className="text-xs leading-relaxed text-ink-muted">
+              Nếu nhập, điền tổng lượng thực tế trên kệ (gồm cả{" "}
+              <span className="font-mono font-medium text-ink-secondary">
+                {amount(item.reserved)} {item.unit}
+              </span>{" "}
+              đang giữ). Hệ thống sẽ đặt lại{" "}
+              <span className="font-medium text-ink-secondary">
+                Có thể giữ = Tồn đếm được − Đang giữ
+              </span>
+              .
+            </p>
+          )}
           {error && <p className="text-xs font-medium text-rose-700">{error}</p>}
         </div>
 

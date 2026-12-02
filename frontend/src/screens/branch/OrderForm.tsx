@@ -16,6 +16,7 @@ import { useState } from "react";
 import type { BranchId } from "../../api/branch";
 import { branchApi } from "../../api/branch";
 import { ApiError, detailMessage } from "../../api/http";
+import { isQueryInitialLoading } from "../../components/common";
 import { DISH_FRESH, DISH_STALE, MENU_STALE_LINE } from "../../labels";
 import { Alert, cn, toast } from "../../ui";
 
@@ -93,7 +94,7 @@ export function OrderForm({
       <div className={cn("grid gap-4", embedded ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-12")}>
         {/* Left: Floating White POS Dish Cards directly on #EAEFF5 canvas */}
         <div className={embedded ? "" : "lg:col-span-8"}>
-          {menu.isPending ? (
+          {isQueryInitialLoading(menu) ? (
             <div className="space-y-2">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {[1, 2, 3].map((n) => (

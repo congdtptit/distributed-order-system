@@ -23,10 +23,10 @@ function RawBlock(el)
   end
 end
 
--- Promote standalone "*Bảng X.Y. ...*" paragraphs to Pandoc's TableCaption style (centered, keepNext).
+-- Promote standalone "*Bảng X.Y. ...*" paragraphs to Pandoc's Table Caption style (centered).
 function Para(el)
   local txt = pandoc.utils.stringify(el)
   if txt:match("^Bảng%s+%d+[%.%d]*%.") then
-    return pandoc.Div({ pandoc.Plain(el.content) }, { ["custom-style"] = "TableCaption" })
+    return pandoc.Div({ pandoc.Plain(el.content) }, { ["custom-style"] = "Table Caption" })
   end
 end

@@ -1,7 +1,7 @@
 // The Monitor screen: one test per row of the state table (.claude/skills/screen/SKILL.md,
 // step 1). Every service is stubbed by MSW with the generated API types.
 
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, HttpResponse, http } from "msw";
 import { renderRoute } from "../../test/render";
@@ -61,6 +61,43 @@ describe("monitor screen", () => {
     expect(await screen.findByText("Không trả lời")).toBeInTheDocument();
     expect(rowOf("POS02").getByText("Không trả lời")).toBeInTheDocument();
     expect(rowOf("Bếp").getByText("Đang trả lời")).toBeInTheDocument();
+  });
+
+  it("keeps a down service marked down during subsequent refetches until it recovers", async () => {
+    server.use(http.get("*/api/inventory/monitor", () => HttpResponse.error()));
+    const { client } = renderRoute("/monitor");
+    expect(await screen.findByText("Không trả lời")).toBeInTheDocument();
+    expect(rowOf("Kho").getByText("Không trả lời")).toBeInTheDocument();
+
+    let started!: () => void;
+    const onStarted = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("*/api/inventory/monitor", async () => {
+        started();
+        await gate;
+        return HttpResponse.json(QUIET_CONSUMER("inventory"));
+      }),
+    );
+
+    let pendingRefetch!: Promise<void>;
+    await act(async () => {
+      pendingRefetch = client.refetchQueries({ queryKey: ["inventory", "monitor"] });
+      await onStarted;
+    });
+    expect(rowOf("Kho").getByText("Không trả lời")).toBeInTheDocument();
+    expect(rowOf("Kho").queryByLabelText("Đang tải")).not.toBeInTheDocument();
+
+    await act(async () => {
+      release();
+      await pendingRefetch;
+    });
+    expect(await rowOf("Kho").findByText("Đang trả lời")).toBeInTheDocument();
   });
 
   it("warns of a slow consumer per topic", async () => {
