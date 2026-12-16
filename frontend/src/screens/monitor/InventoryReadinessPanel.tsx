@@ -33,7 +33,7 @@ export function InventoryReadinessPanel() {
           ) : ready === instances.length ? (
             <Badge tone="green">Đủ dự phòng</Badge>
           ) : ready > 0 ? (
-            <Badge tone="orange">Giảm dự phòng</Badge>
+            <Badge tone="orange">Vẫn phục vụ, giảm dự phòng</Badge>
           ) : (
             <Badge tone="red">Kho chưa sẵn sàng</Badge>
           )}

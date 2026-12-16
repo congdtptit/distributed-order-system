@@ -30,7 +30,7 @@ describe("monitor screen", () => {
     renderRoute("/monitor");
     const region = within(await screen.findByRole("region", { name: "Tiến trình Kho" }));
     expect(await region.findByText("1/2 tiến trình Kho sẵn sàng")).toBeInTheDocument();
-    expect(region.getByText("Giảm dự phòng")).toBeInTheDocument();
+    expect(region.getByText("Vẫn phục vụ, giảm dự phòng")).toBeInTheDocument();
     expect(region.getByText("Mất phản hồi")).toBeInTheDocument();
   });
 
