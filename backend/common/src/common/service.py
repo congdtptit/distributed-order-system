@@ -58,7 +58,8 @@ def main() -> int:
         print(f"SERVICE must be one of {', '.join(SERVICES)}, got {name!r}", file=sys.stderr)
         return 2
     dsn = os.environ["DATABASE_URL"]
-    with psycopg.connect(dsn) as conn:
+    # Let each migration commit while the runner still holds its session lock.
+    with psycopg.connect(dsn, autocommit=True) as conn:
         applied = apply_migrations(conn, BACKEND / spec.module_dir / "migrations")
     print(f"{name}: migrations applied: {', '.join(applied) or 'none new'}", flush=True)
 

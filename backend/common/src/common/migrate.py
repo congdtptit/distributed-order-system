@@ -116,7 +116,7 @@ def main(argv: list[str]) -> int:
         print("usage: python -m common.migrate <dsn> <migrations directory>", file=sys.stderr)
         return 2
     dsn, directory = argv[1], Path(argv[2])
-    with psycopg.connect(dsn) as conn:
+    with psycopg.connect(dsn, autocommit=True) as conn:
         names = apply_migrations(conn, directory)
     print(f"applied {len(names)} migration(s)" + (": " + ", ".join(names) if names else ""))
     return 0

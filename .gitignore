@@ -13,6 +13,8 @@ CLAUDE.local.md
 .env
 .env.*
 !.env.example
+.inventory-watch.json
+.inventory-watch.tmp
 
 # Python
 __pycache__/
