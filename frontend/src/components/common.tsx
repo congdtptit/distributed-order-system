@@ -62,7 +62,7 @@ export function StatusBadge({
 }
 
 /** The first 8 characters of an order id; full id in tooltip and copyable. */
-export function OrderId({ id }: { id: string }) {
+export function OrderId({ id, onTrace }: { id: string; onTrace?: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const copy = () => {
@@ -74,7 +74,18 @@ export function OrderId({ id }: { id: string }) {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
       <Tooltip label={id}>
-        <span className="font-mono text-xs font-medium text-ink">{id.slice(0, 8)}</span>
+        {onTrace ? (
+          <button
+            type="button"
+            onClick={onTrace}
+            aria-label={`Truy vết đơn ${id.slice(0, 8)}`}
+            className="rounded-sm font-mono text-xs font-medium text-blue-700 underline decoration-blue-300 underline-offset-2 hover:decoration-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            <span>{id.slice(0, 8)}</span>
+          </button>
+        ) : (
+          <span className="font-mono text-xs font-medium text-ink">{id.slice(0, 8)}</span>
+        )}
       </Tooltip>
       <button
         type="button"

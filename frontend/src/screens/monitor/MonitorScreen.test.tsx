@@ -15,6 +15,25 @@ function rowOf(service: string) {
 }
 
 describe("monitor screen", () => {
+  it("shows degraded Inventory redundancy when one instance still accepts work", async () => {
+    server.use(
+      http.get("*/api/inv1/readiness", () => HttpResponse.error()),
+      http.get("*/api/inv2/readiness", () =>
+        HttpResponse.json({
+          instance: "inventory-2",
+          database: true,
+          consumer: true,
+          outbox: true,
+        }),
+      ),
+    );
+    renderRoute("/monitor");
+    const region = within(await screen.findByRole("region", { name: "Tiến trình Kho" }));
+    expect(await region.findByText("1/2 tiến trình Kho sẵn sàng")).toBeInTheDocument();
+    expect(region.getByText("Giảm dự phòng")).toBeInTheDocument();
+    expect(region.getByText("Mất phản hồi")).toBeInTheDocument();
+  });
+
   it("shows a loader on the first load", async () => {
     server.use(
       http.get("*/api/kitchen/monitor", async () => {

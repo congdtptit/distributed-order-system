@@ -10,22 +10,25 @@ The APIs are in section 6 of docs/02-detailed-design.md.
 
 import logging
 import os
+import time
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from decimal import Decimal
+from functools import lru_cache
 from typing import Annotated, Any, Literal
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from confluent_kafka import KafkaException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from common.alerts import list_alerts
 from common.api import get_clock, get_conn
 from common.clock import Clock, SystemClock
 from common.consumer import ConsumerSettings, MessageConsumer
-from common.kafka import Receiver, Sender
+from common.kafka import Receiver, Sender, has_consumer_assignment
 from common.monitor import ConsumerMonitor
 from common.outbox import OutboxRelay
 from common.runtime import Workers, configure_logging, instance_name
@@ -47,6 +50,10 @@ log = logging.getLogger(__name__)
 CONSUMER_GROUP = "inventory"
 
 
+def inventory_instance() -> str:
+    return os.environ.get("INVENTORY_INSTANCE") or instance_name()
+
+
 def limits_from_env() -> Limits:
     return Limits(
         expiry=timedelta(hours=float(os.environ.get("ORDER_EXPIRY_HOURS", "4"))),
@@ -65,7 +72,9 @@ def start_workers(dsn: str, bootstrap: str) -> Workers:
         ConsumerSettings(
             name=f"inventory@{name}",
             handlers={
-                "OrderCreated": make_order_created_handler(clock, limits_from_env()),
+                "OrderCreated": make_order_created_handler(
+                    clock, limits_from_env(), handled_by=inventory_instance()
+                ),
                 "ReleaseRequested": make_release_handler(clock),
                 "StockConsumed": make_consumed_handler(clock),
             },
@@ -87,7 +96,7 @@ def start_workers(dsn: str, bootstrap: str) -> Workers:
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     configure_logging()
     dsn = os.environ["DATABASE_URL"]
     with psycopg.connect(dsn) as conn:
@@ -96,6 +105,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
             log.info("seed loaded: ingredients, stock and recipes")
     bootstrap = os.environ.get("KAFKA_BOOTSTRAP")
     workers = start_workers(dsn, bootstrap) if bootstrap else None
+    app.state.workers = workers
     try:
         yield
     finally:
@@ -117,6 +127,66 @@ def health() -> dict[str, Any]:
 Conn = Annotated[psycopg.Connection[Any], Depends(get_conn)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 Quantity = Annotated[Decimal, Field(max_digits=12, decimal_places=3)]
+
+
+class Readiness(BaseModel):
+    instance: str
+    database: bool
+    consumer: bool
+    outbox: bool
+
+
+@lru_cache(maxsize=2)
+def _assigned(bootstrap: str, client_id: str, _sample_window: int) -> bool:
+    try:
+        return has_consumer_assignment(bootstrap, CONSUMER_GROUP, client_id)
+    except (KafkaException, TimeoutError):
+        return False
+
+
+@app.get("/readiness")
+def readiness(request: Request, conn: Conn) -> Readiness:
+    """Check this worker's Kafka assignment, outbox thread and shared database."""
+    workers: Workers | None = getattr(request.app.state, "workers", None)
+    alive = workers.alive() if workers else {}
+    bootstrap = os.environ.get("KAFKA_BOOTSTRAP")
+    try:
+        database = conn.execute("SELECT 1").fetchone() == (1,)
+    except psycopg.OperationalError:
+        database = False
+    consumer = bool(
+        alive.get("consumer")
+        and bootstrap
+        and _assigned(bootstrap, f"{instance_name()}-consumer", int(time.monotonic() // 3))
+    )
+    return Readiness(
+        instance=inventory_instance(),
+        database=database,
+        consumer=consumer,
+        outbox=alive.get("outbox-relay", False),
+    )
+
+
+class OrderTrace(BaseModel):
+    origin_branch: str
+    status: str
+    reason: str | None
+    handled_by: str | None
+    decided_at: datetime | None
+
+
+@app.get("/orders/{order_id}/trace", responses={404: {"description": "No Inventory record"}})
+def order_trace(order_id: uuid.UUID, conn: Conn) -> OrderTrace:
+    row = conn.execute(
+        "SELECT origin_branch, status, reason, handled_by, decided_at"
+        " FROM inventory_orders WHERE order_id = %s",
+        (order_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, {"message": "no Inventory record"})
+    return OrderTrace(
+        origin_branch=row[0], status=row[1], reason=row[2], handled_by=row[3], decided_at=row[4]
+    )
 
 
 class StockItem(BaseModel):

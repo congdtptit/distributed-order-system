@@ -25,6 +25,23 @@ def place(api: TestClient, items: list[dict[str, Any]]) -> dict[str, Any]:
     return response.json()
 
 
+def test_order_trace_reports_only_recorded_kafka_acknowledgements(
+    api: TestClient, bdb: str
+) -> None:
+    placed = place(api, [{"dish_id": "TRA_DA", "quantity": 1}])
+    order_id = placed["order_id"]
+    path = f"/orders/{order_id}/trace"
+    assert api.get(path).json() == {**placed, "sent_at": None}
+    with psycopg.connect(bdb) as conn:
+        conn.execute(
+            "UPDATE outbox_events SET sent_at = %s WHERE order_id = %s AND kind = 'TAO_DON'",
+            (NOW, order_id),
+        )
+    trace = api.get(path).json()
+    assert trace["send_state"] == "DA_GUI"
+    assert trace["sent_at"] == NOW.isoformat().replace("+00:00", "Z")
+
+
 def test_an_order_is_stored_awaiting_inventory_with_its_create_order_entry(
     api: TestClient, bdb: str
 ) -> None:

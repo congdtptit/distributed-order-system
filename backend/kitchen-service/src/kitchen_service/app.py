@@ -131,6 +131,25 @@ def health() -> dict[str, Any]:
     return {"status": "ok", **identity()}
 
 
+class OrderTrace(BaseModel):
+    origin_branch: str | None
+    status: str
+    close_reason: str | None
+    updated_at: datetime
+
+
+@app.get("/orders/{order_id}/trace", responses={404: {"description": "No Kitchen record"}})
+def order_trace(order_id: uuid.UUID, conn: Conn) -> OrderTrace:
+    row = conn.execute(
+        "SELECT origin_branch, status, close_reason, updated_at"
+        " FROM kitchen_orders WHERE order_id = %s",
+        (order_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, {"message": "no Kitchen record"})
+    return OrderTrace(origin_branch=row[0], status=row[1], close_reason=row[2], updated_at=row[3])
+
+
 @app.get("/tickets")
 def tickets(conn: Conn, limit: Annotated[int | None, Query(ge=1, le=500)] = None) -> list[Ticket]:
     """Queued and Cooking tickets, oldest first; ``limit``: at most that many of each status."""

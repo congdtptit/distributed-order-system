@@ -252,6 +252,10 @@ _ORDER_COLUMNS: Final = """
        FROM outbox_events e WHERE e.order_id = o.order_id AND e.kind = 'HUY'
       ORDER BY e.id DESC LIMIT 1) AS cancel_send_state
 """
+_CREATE_ACK_TIME: Final = """
+    , (SELECT e.sent_at FROM outbox_events e WHERE e.order_id = o.order_id
+         AND e.kind = 'TAO_DON' ORDER BY e.id LIMIT 1) AS sent_at
+"""
 
 
 def _rows_to_views(cur: psycopg.Cursor[Any]) -> list[dict[str, Any]]:
@@ -259,12 +263,15 @@ def _rows_to_views(cur: psycopg.Cursor[Any]) -> list[dict[str, Any]]:
     return [dict(zip(names, row, strict=True)) for row in cur.fetchall()]
 
 
-def get_order(conn: psycopg.Connection[Any], order_id: uuid.UUID) -> dict[str, Any] | None:
+def get_order(
+    conn: psycopg.Connection[Any], order_id: uuid.UUID, *, include_ack_time: bool = False
+) -> dict[str, Any] | None:
     """One order with its cancel flag and message, and the send state of its create-order
     entry (``send_state``: ``CHUA_GUI``, ``DANG_GUI``, ``DA_GUI``; null once discarded by a
     local cancel) and of its latest cancel entry (``cancel_send_state``, null if none)."""
+    extra = _CREATE_ACK_TIME if include_ack_time else ""
     cur = conn.execute(
-        f"SELECT {_ORDER_COLUMNS} FROM orders o WHERE o.order_id = %s",
+        f"SELECT {_ORDER_COLUMNS}{extra} FROM orders o WHERE o.order_id = %s",
         (order_id,),
     )
     views = _rows_to_views(cur)

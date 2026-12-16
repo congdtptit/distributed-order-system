@@ -27,7 +27,7 @@ x-service-env: &service-env
 
 x-inventory: &inventory
   <<: *service
-  environment:
+  environment: &inventory-env
     <<: *service-env
     SERVICE: inventory
     DATABASE_URL: postgresql://app:app@inventory-db:5432/inventory
@@ -49,9 +49,15 @@ x-branch: &branch
 services:
   inventory-1:
     <<: *inventory
+    environment:
+      <<: *inventory-env
+      INVENTORY_INSTANCE: inventory-1
     ports: ["8101:8000"]
   inventory-2:
     <<: *inventory
+    environment:
+      <<: *inventory-env
+      INVENTORY_INSTANCE: inventory-2
     profiles: [full]
     ports: ["8102:8000"]
 

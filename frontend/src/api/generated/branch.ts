@@ -328,6 +328,39 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** OrderDetail */
+        OrderDetail: {
+            /** Branch Id */
+            branch_id: string;
+            /** Cancel Flag */
+            cancel_flag: string;
+            /** Cancel Message */
+            cancel_message: string | null;
+            /** Cancel Requested At */
+            cancel_requested_at: string | null;
+            /** Cancel Send State */
+            cancel_send_state: string | null;
+            /** Close Reason */
+            close_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Items */
+            items: components["schemas"]["Item"][];
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Send State */
+            send_state: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Status */
+            status: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -527,7 +560,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["OrderDetail"];
                 };
             };
             /** @description No such order */

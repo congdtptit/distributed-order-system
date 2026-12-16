@@ -44,6 +44,7 @@ Chờ thấy **`LeaderId` khác trước** và **`LeaderEpoch` tăng**. Nếu ch
 1. Đặt một Trà đá ở POS01 và ghi lại mã đơn.
 2. Chờ đơn **Đã giữ**, rồi tìm đúng mã phiếu trong cột **Chờ nấu** ở Bếp.
 3. Chỉ lại cửa sổ Docker để thấy node cũ vẫn **Exited**. Đây là bằng chứng luồng đặt món hoạt động sau khi cụm bầu leader mới. Có thể có một khoảng gián đoạn ngắn lúc chuyển vai trò.
+4. Bấm **mã đơn** trên dòng đơn để chiếu mốc POS lưu đơn, Kafka xác nhận và bản ghi tại Kho, Bếp. Khi trình diễn riêng Bài 4, mở [Giám sát](http://localhost:5174/monitor) để thấy Kho từ **2/2** xuống **1/2** tiến trình sẵn sàng. Truy vết đơn tạo trong lúc lỗi sẽ hiện tiến trình Kho đã xử lý nó.
 
 > Dạ, em tạo đơn này sau khi Kafka đã bầu lại. Node cũ vẫn dừng, còn đơn vừa tạo đã được giữ nguyên liệu và tới Bếp.
 

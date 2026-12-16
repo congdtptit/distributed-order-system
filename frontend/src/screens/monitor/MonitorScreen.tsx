@@ -33,6 +33,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from "../../ui";
+import { InventoryReadinessPanel } from "./InventoryReadinessPanel";
 
 interface AnyAlert {
   service: string;
@@ -74,7 +75,7 @@ export function MonitorScreen() {
     { service: "Bếp", query: kitchen },
   ];
   const services = [...branches.map((b) => b.query), inventory, kitchen];
-  const answeringCount = services.filter((q) => !isQueryDown(q)).length;
+  const answeringCount = services.filter((q) => q.isSuccess && !isQueryDown(q)).length;
   const offline = branches.filter((b) => b.query.data?.connection.connected === false).length;
   const waiting = branches.reduce((sum, b) => sum + (b.query.data?.waiting_to_send ?? 0), 0);
 
@@ -91,6 +92,8 @@ export function MonitorScreen() {
           {alerts.length > 0 && <Badge tone="orange">Cảnh báo: {alerts.length}</Badge>}
         </div>
       </div>
+
+      <InventoryReadinessPanel />
 
       <Panel title="Các dịch vụ" flush>
         <TableContainer>

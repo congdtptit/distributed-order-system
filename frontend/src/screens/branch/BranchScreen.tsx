@@ -20,6 +20,7 @@ import { BranchAlerts } from "./BranchAlerts";
 import { CancelModal } from "./CancelModal";
 import { OrderForm } from "./OrderForm";
 import { OrdersTable } from "./OrdersTable";
+import { OrderTraceDialog } from "./OrderTraceDialog";
 
 /** Orders shown before "Xem thêm"; the branch lists at most 200 (GET /orders). */
 const PAGE = 20;
@@ -44,6 +45,7 @@ function BranchPanel({ branch }: { branch: BranchId }) {
   });
   const monitor = useQuery({ queryKey: ["branch", branch, "monitor"], queryFn: api.monitor });
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [tracing, setTracing] = useState<string | null>(null);
   const announcement = useStatusAnnouncer(orders.data);
 
   return (
@@ -79,7 +81,7 @@ function BranchPanel({ branch }: { branch: BranchId }) {
           </div>
         ) : (
           <>
-            <OrdersTable orders={orders.data ?? []} onCancel={setCancelling} />
+            <OrdersTable orders={orders.data ?? []} onCancel={setCancelling} onTrace={setTracing} />
             {(orders.data?.length ?? 0) >= limit && limit < MAX_ORDERS && (
               <div className="flex justify-center border-t border-line p-3">
                 <Button
@@ -96,6 +98,9 @@ function BranchPanel({ branch }: { branch: BranchId }) {
       </Panel>
 
       <CancelModal branch={branch} orderId={cancelling} onClose={() => setCancelling(null)} />
+      {tracing && (
+        <OrderTraceDialog branch={branch} orderId={tracing} onClose={() => setTracing(null)} />
+      )}
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>

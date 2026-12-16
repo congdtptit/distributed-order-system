@@ -7,6 +7,13 @@ import { call } from "./http";
 export type StockItem = components["schemas"]["StockItem"];
 export type InventoryAlert = components["schemas"]["Alert"];
 export type InventoryMonitor = components["schemas"]["Monitor"];
+export type InventoryTrace = components["schemas"]["OrderTrace"];
+export type InventoryReadiness = components["schemas"]["Readiness"];
+
+export const INVENTORY_INSTANCES = [
+  { name: "inventory-1", path: "/api/inv1/readiness" },
+  { name: "inventory-2", path: "/api/inv2/readiness" },
+] as const;
 
 const base = "/api/inventory";
 
@@ -14,6 +21,10 @@ export const inventoryApi = {
   stock: async () => (await call<StockItem[]>(`${base}/stock`)).body,
   alerts: async () => (await call<InventoryAlert[]>(`${base}/alerts`)).body,
   monitor: async () => (await call<InventoryMonitor>(`${base}/monitor`)).body,
+  readiness: async (path: (typeof INVENTORY_INSTANCES)[number]["path"]) =>
+    (await call<InventoryReadiness>(path)).body,
+  orderTrace: async (orderId: string) =>
+    (await call<InventoryTrace>(`${base}/orders/${encodeURIComponent(orderId)}/trace`)).body,
   /** 404 (no such ingredient) and 422 (quantity not above 0) throw ApiError. */
   receive: async (ingredientId: string, quantity: string) =>
     (

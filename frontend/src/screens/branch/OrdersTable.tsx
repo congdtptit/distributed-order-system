@@ -35,9 +35,11 @@ function lookup(table: Record<string, string>, code: string | null): string | nu
 export function OrdersTable({
   orders,
   onCancel,
+  onTrace,
 }: {
   orders: Order[];
   onCancel: (orderId: string) => void;
+  onTrace: (orderId: string) => void;
 }) {
   if (!orders.length) {
     return (
@@ -61,7 +63,7 @@ export function OrdersTable({
         </TableHead>
         <TableBody>
           {orders.map((order) => (
-            <OrderRow key={order.order_id} order={order} onCancel={onCancel} />
+            <OrderRow key={order.order_id} order={order} onCancel={onCancel} onTrace={onTrace} />
           ))}
         </TableBody>
       </Table>
@@ -69,7 +71,15 @@ export function OrdersTable({
   );
 }
 
-function OrderRow({ order, onCancel }: { order: Order; onCancel: (orderId: string) => void }) {
+function OrderRow({
+  order,
+  onCancel,
+  onTrace,
+}: {
+  order: Order;
+  onCancel: (orderId: string) => void;
+  onTrace: (orderId: string) => void;
+}) {
   const flag = order.cancel_flag in CANCEL_FLAG ? order.cancel_flag : null;
   const waited =
     flag === "DANG_YEU_CAU" && order.cancel_requested_at
@@ -91,7 +101,7 @@ function OrderRow({ order, onCancel }: { order: Order; onCancel: (orderId: strin
   return (
     <TableRow>
       <TableCell>
-        <OrderId id={order.order_id} />
+        <OrderId id={order.order_id} onTrace={() => onTrace(order.order_id)} />
       </TableCell>
       <TableCell style={TABULAR}>
         <span className="font-mono text-xs text-ink-secondary">{clock(order.created_at)}</span>

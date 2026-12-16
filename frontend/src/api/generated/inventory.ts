@@ -123,6 +123,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Order Trace */
+        get: operations["order_trace_orders__order_id__trace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readiness
+         * @description Check this worker's Kafka assignment, outbox thread and shared database.
+         */
+        get: operations["readiness_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stock": {
         parameters: {
             query?: never;
@@ -243,6 +280,30 @@ export interface components {
             slow_after_s: number;
             /** Topics */
             topics: components["schemas"]["TopicState"][];
+        };
+        /** OrderTrace */
+        OrderTrace: {
+            /** Decided At */
+            decided_at: string | null;
+            /** Handled By */
+            handled_by: string | null;
+            /** Origin Branch */
+            origin_branch: string;
+            /** Reason */
+            reason: string | null;
+            /** Status */
+            status: string;
+        };
+        /** Readiness */
+        Readiness: {
+            /** Consumer */
+            consumer: boolean;
+            /** Database */
+            database: boolean;
+            /** Instance */
+            instance: string;
+            /** Outbox */
+            outbox: boolean;
         };
         /** Receipt */
         Receipt: {
@@ -466,6 +527,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Monitor"];
+                };
+            };
+        };
+    };
+    order_trace_orders__order_id__trace_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderTrace"];
+                };
+            };
+            /** @description No Inventory record */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readiness_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Readiness"];
                 };
             };
         };

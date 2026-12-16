@@ -61,6 +61,8 @@ const services: Record<string, string> = {
   pos02: "http://pos02:8000",
   online: "http://online:8000",
   inventory: "http://inventory:8000",
+  inv1: "http://inventory-1:8000",
+  inv2: "http://inventory-2:8000",
   kitchen: "http://kitchen:8000",
   reports: "http://query:8000",
 };

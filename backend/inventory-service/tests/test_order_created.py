@@ -25,6 +25,9 @@ from inventory_support import (
 )
 
 from common import reasons
+from common.clock import FixedClock
+from common.consumer import Incoming, handle_once
+from inventory_service.orders import Limits, make_order_created_handler
 from inventory_service.stock import receive_stock
 
 
@@ -33,6 +36,22 @@ def inv(migrated: Callable[[str], str]) -> str:
     """A seeded Inventory DB (backend/seed/menu.json): PHO_BO needs BANH_PHO 0.2, THIT_BO 0.15
     and RAU_SONG 0.05."""
     return seeded(migrated("inventory-service"))
+
+
+def test_order_trace_keeps_the_worker_that_made_the_first_decision(inv: str) -> None:
+    env = order_created(items=[("TRA_DA", 1)])
+    first = make_order_created_handler(FixedClock(NOW), Limits(), handled_by="inventory-2")
+    replay = make_order_created_handler(
+        FixedClock(NOW + timedelta(seconds=2)), Limits(), handled_by="inventory-1"
+    )
+    with psycopg.connect(inv, autocommit=True) as conn:
+        assert handle_once(conn, first, Incoming(env, "POS01"))
+        assert handle_once(conn, replay, Incoming(resend_with_new_event_id(env), "POS01"))
+        trace = conn.execute(
+            "SELECT handled_by, decided_at FROM inventory_orders WHERE order_id = %s",
+            (env.order_id,),
+        ).fetchone()
+    assert trace == ("inventory-2", NOW)
 
 
 def test_an_order_with_enough_stock_is_reserved_and_sent_to_the_kitchen_and_the_branch(

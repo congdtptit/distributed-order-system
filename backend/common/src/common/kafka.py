@@ -241,6 +241,20 @@ def partition_leaders(bootstrap: str, topic: str) -> dict[int, int]:
     return {p.id: p.leader for p in meta.partitions.values()}
 
 
+def has_consumer_assignment(bootstrap: str, group_id: str, client_id: str) -> bool:
+    """Whether this client currently holds any partitions in its group."""
+    admin = AdminClient({"bootstrap.servers": bootstrap})
+    futures = cast(
+        dict[str, Any],
+        admin.describe_consumer_groups([group_id], request_timeout=2),  # pyright: ignore[reportUnknownMemberType]
+    )
+    group: Any = futures[group_id].result(timeout=3)
+    return any(
+        member.client_id == client_id and member.assignment and member.assignment.topic_partitions
+        for member in group.members
+    )
+
+
 def partition_owners(bootstrap: str, group_id: str, topic: str) -> dict[int, str]:
     """Partition -> member id of the group member that holds it right now (tier 3 tests)."""
     admin = AdminClient({"bootstrap.servers": bootstrap})

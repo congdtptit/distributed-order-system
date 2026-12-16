@@ -9,6 +9,7 @@ export type Alert = components["schemas"]["Alert"];
 export type Rejection = components["schemas"]["Rejection"];
 export type ConsumerMonitor = components["schemas"]["Monitor"];
 export type TicketCounts = components["schemas"]["TicketCounts"];
+export type KitchenTrace = components["schemas"]["OrderTrace"];
 
 const base = "/api/kitchen";
 
@@ -33,6 +34,8 @@ export const kitchenApi = {
   counts: async () => (await call<TicketCounts>(`${base}/tickets/counts`)).body,
   alerts: async () => (await call<Alert[]>(`${base}/alerts`)).body,
   monitor: async () => (await call<ConsumerMonitor>(`${base}/monitor`)).body,
+  orderTrace: async (orderId: string) =>
+    (await call<KitchenTrace>(`${base}/orders/${encodeURIComponent(orderId)}/trace`)).body,
   /** 200 with the ticket; 404 and 409 throw ApiError. */
   start: async (orderId: string) =>
     (await call<Ticket>(`${base}/tickets/${orderId}/start`, { method: "POST" })).body,

@@ -102,7 +102,9 @@ def parse_order(payload: dict[str, Any]) -> Order | None:
     return Order(created_at, tuple(lines))
 
 
-def make_order_created_handler(clock: Clock, limits: Limits) -> Handler:
+def make_order_created_handler(
+    clock: Clock, limits: Limits, *, handled_by: str | None = None
+) -> Handler:
     def handle(conn: psycopg.Connection[Any], message: Incoming) -> None:
         env = message.envelope
         origin = message.source_branch
@@ -117,8 +119,9 @@ def make_order_created_handler(clock: Clock, limits: Limits) -> Handler:
         inserted = conn.execute(
             """
             INSERT INTO inventory_orders
-                   (order_id, origin_branch, status, reason, order_created_at, updated_at)
-            VALUES (%s, %s, %s, %s, %s, %s)
+                   (order_id, origin_branch, status, reason, order_created_at, updated_at,
+                    handled_by, decided_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (order_id) DO NOTHING
             """,
             (
@@ -127,6 +130,8 @@ def make_order_created_handler(clock: Clock, limits: Limits) -> Handler:
                 FAILED if failure else HELD,
                 failure,
                 None if order is None else order.created_at,
+                now,
+                handled_by,
                 now,
             ),
         ).rowcount

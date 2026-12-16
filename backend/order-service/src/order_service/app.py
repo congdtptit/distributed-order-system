@@ -181,6 +181,11 @@ class Dish(BaseModel):
     name: str
 
 
+class OrderDetail(Order):
+    sent_at: datetime | None
+    """When the branch recorded the Kafka acknowledgement for OrderCreated."""
+
+
 class Connection(BaseModel):
     connected: bool | None
     """The most recent connectivity probe to Kafka; null before the first."""
@@ -309,6 +314,14 @@ def order(order_id: uuid.UUID, conn: Conn) -> Order:
     if found is None:
         raise HTTPException(404, {"message": "no such order"})
     return Order(**found)
+
+
+@app.get("/orders/{order_id}/trace", responses=NOT_FOUND)
+def order_trace(order_id: uuid.UUID, conn: Conn) -> OrderDetail:
+    found = get_order(conn, order_id, include_ack_time=True)
+    if found is None:
+        raise HTTPException(404, {"message": "no such order"})
+    return OrderDetail(**found)
 
 
 @app.post(

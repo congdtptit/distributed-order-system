@@ -5,6 +5,7 @@ import type { components } from "./generated/branch";
 import { call } from "./http";
 
 export type Order = components["schemas"]["Order"];
+export type OrderDetail = components["schemas"]["OrderDetail"];
 export type Dish = components["schemas"]["Dish"];
 export type Menu = components["schemas"]["Menu"];
 export type Monitor = components["schemas"]["Monitor"];
@@ -26,6 +27,8 @@ export function branchApi(branch: BranchId) {
     menu: async () => (await call<Menu>(`${base}/menu`)).body,
     /** The ``limit`` newest orders (at most 200). */
     orders: async (limit: number) => (await call<Order[]>(`${base}/orders?limit=${limit}`)).body,
+    orderTrace: async (orderId: string) =>
+      (await call<OrderDetail>(`${base}/orders/${encodeURIComponent(orderId)}/trace`)).body,
     monitor: async () => (await call<Monitor>(`${base}/monitor`)).body,
     place: async (order: NewOrder) =>
       (await call<Order>(`${base}/orders`, { method: "POST", body: JSON.stringify(order) })).body,

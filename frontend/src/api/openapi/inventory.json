@@ -205,6 +205,89 @@
         "title": "Monitor",
         "type": "object"
       },
+      "OrderTrace": {
+        "properties": {
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "handled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled By"
+          },
+          "origin_branch": {
+            "title": "Origin Branch",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin_branch",
+          "status",
+          "reason",
+          "handled_by",
+          "decided_at"
+        ],
+        "title": "OrderTrace",
+        "type": "object"
+      },
+      "Readiness": {
+        "properties": {
+          "consumer": {
+            "title": "Consumer",
+            "type": "boolean"
+          },
+          "database": {
+            "title": "Database",
+            "type": "boolean"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "outbox": {
+            "title": "Outbox",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "instance",
+          "database",
+          "consumer",
+          "outbox"
+        ],
+        "title": "Readiness",
+        "type": "object"
+      },
       "Receipt": {
         "properties": {
           "ingredient_id": {
@@ -569,6 +652,68 @@
           }
         },
         "summary": "Monitor"
+      }
+    },
+    "/orders/{order_id}/trace": {
+      "get": {
+        "operationId": "order_trace_orders__order_id__trace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderTrace"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No Inventory record"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Order Trace"
+      }
+    },
+    "/readiness": {
+      "get": {
+        "description": "Check this worker's Kafka assignment, outbox thread and shared database.",
+        "operationId": "readiness_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness"
       }
     },
     "/stock": {

@@ -60,6 +60,39 @@ async function chooseReason(dialog: HTMLElement, label: string) {
   await userEvent.click(await screen.findByRole("option", { name: label }));
 }
 
+it("opens the trace for one order and shows the Inventory worker and Kitchen record", async () => {
+  const placed = order({ status: "DA_GIU", send_state: "DA_GUI" });
+  withOrders(placed);
+  server.use(
+    http.get("*/api/pos01/orders/:id/trace", () =>
+      HttpResponse.json({ ...placed, sent_at: "2026-11-20T09:15:01Z" }),
+    ),
+    http.get("*/api/inventory/orders/:id/trace", () =>
+      HttpResponse.json({
+        origin_branch: "POS01",
+        status: "DANG_GIU",
+        reason: null,
+        decided_at: "2026-11-20T09:15:02Z",
+        handled_by: "inventory-2",
+      }),
+    ),
+    http.get("*/api/kitchen/orders/:id/trace", () =>
+      HttpResponse.json({
+        origin_branch: "POS01",
+        status: "CHO_NAU",
+        close_reason: null,
+        updated_at: "2026-11-20T09:15:03Z",
+      }),
+    ),
+  );
+  renderRoute("/branch/POS01");
+  await userEvent.click((await rowOf()).getByRole("button", { name: /Truy vết đơn/ }));
+  const trace = within(await screen.findByRole("dialog", { name: "Truy vết đơn" }));
+  expect(await trace.findByText("Kafka đã xác nhận")).toBeInTheDocument();
+  expect(await trace.findByText("inventory-2")).toBeInTheDocument();
+  expect(await trace.findByText("Chờ nấu")).toBeInTheDocument();
+});
+
 describe("branch screen: loading and service state", () => {
   it("shows a loader on the first load", async () => {
     server.use(
